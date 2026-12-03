@@ -179,10 +179,12 @@ if submitted:
     st.write("Model type:", str(type(model)))
     st.write("Domain attributes:", [a.name for a in domain.attributes])
     st.write("row_vals:", row_vals)
+    st.write("Converted table:", patient_table.transform(domain).X.tolist())
     try:
-      st.write("Converted table:", patient_table.transform(domain).X.tolist())
+      st.write("Coefficients:", getattr(model, "coefficients", None))
+      st.write("Intercept:", getattr(model, "intercept", None))
     except Exception as exc:
-      st.write("Converted table error:", str(exc))
+      st.write("Weight inspection error:", str(exc))
     st.write("probs:", [float(p) for p in probs])
 
   st.divider()
