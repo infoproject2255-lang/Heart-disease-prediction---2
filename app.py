@@ -155,6 +155,17 @@ if submitted:
   pred_label = class_values[pred_idx] if pred_idx < len(class_values) else str(pred_idx)
   risk_prob = float(probs[1]) * 100 if len(probs) > 1 else 0.0
 
+  with st.expander("Debug"):
+    st.write(
+        "Attributes:",
+        [
+            (a.name, a.is_discrete, list(a.values) if a.is_discrete else None)
+            for a in domain.attributes
+        ],
+    )
+    st.write("row_vals:", row_vals)
+    st.write("probs:", [float(p) for p in probs])
+
   st.divider()
   if str(pred_label) == "1":
     st.error(
