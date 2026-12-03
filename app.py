@@ -94,8 +94,55 @@ with st.form("patient_form"):
 
   submitted = st.form_submit_button("Predict Patient Risk")
 
+
+def map_features_to_domain(domain_attrs, raw_vals):
+  """Map clinical inputs to Orange's Feature N / Feature N=val attributes."""
+  base_map = {
+      "1": raw_vals["age"],
+      "2": raw_vals["sex"],
+      "3": raw_vals["cp"],
+      "4": raw_vals["trestbps"],
+      "5": raw_vals["chol"],
+      "6": raw_vals["fbs"],
+      "7": raw_vals["restecg"],
+      "8": raw_vals["thalach"],
+      "9": raw_vals["exang"],
+      "10": raw_vals["oldpeak"],
+      "11": raw_vals["slope"],
+      "12": raw_vals["ca"],
+      "13": raw_vals["thal"],
+  }
+
+  mapped = []
+  for attr in domain_attrs:
+    name = attr.name.strip()
+    if name.startswith("Feature "):
+      spec = name.replace("Feature ", "", 1).strip()
+      if "=" in spec:
+        feat_num, category_str = spec.split("=", 1)
+        feat_num = feat_num.strip()
+        category_str = category_str.strip()
+        val = base_map.get(feat_num)
+        val_str = "" if val is None else str(val).strip()
+        is_match = (val_str == category_str) or (
+            val_str.rstrip("0").rstrip(".") == category_str.rstrip("0").rstrip(".")
+        )
+        mapped.append(1.0 if is_match else 0.0)
+      else:
+        val = base_map.get(spec, 0.0)
+        try:
+          num = float(val)
+          mapped.append(0.0 if not np.isfinite(num) else num)
+        except (TypeError, ValueError):
+          mapped.append(0.0)
+    else:
+      mapped.append(0.0)
+
+  return mapped
+
+
 if submitted:
-  inputs = {
+  raw_inputs = {
       "age": age,
       "sex": sex,
       "cp": cp,
@@ -110,35 +157,8 @@ if submitted:
       "ca": ca,
       "thal": thal,
   }
-  normalized_inputs = {k.strip().lower(): v for k, v in inputs.items()}
 
-  row_vals = []
-  for attr in domain.attributes:
-    key = attr.name.strip().lower()
-    val = normalized_inputs.get(key, 0.0)
-
-    if attr.is_discrete:
-      str_val = "" if val is None else str(val).strip()
-      if str_val in attr.values:
-        code = float(attr.values.index(str_val))
-      else:
-        matched_idx = next(
-            (
-                i
-                for i, v in enumerate(attr.values)
-                if str(v).strip().rstrip("0").rstrip(".")
-                == str_val.rstrip("0").rstrip(".")
-            ),
-            0,
-        )
-        code = float(matched_idx)
-      row_vals.append(code)
-    else:
-      try:
-        num_val = float(val)
-        row_vals.append(0.0 if not np.isfinite(num_val) else num_val)
-      except (TypeError, ValueError):
-        row_vals.append(0.0)
+  row_vals = map_features_to_domain(domain.attributes, raw_inputs)
 
   feature_domain = Orange.data.Domain(domain.attributes)
   X_input = np.nan_to_num(
@@ -156,13 +176,6 @@ if submitted:
   risk_prob = float(probs[1]) * 100 if len(probs) > 1 else 0.0
 
   with st.expander("Debug"):
-    st.write(
-        "Attributes:",
-        [
-            (a.name, a.is_discrete, list(a.values) if a.is_discrete else None)
-            for a in domain.attributes
-        ],
-    )
     st.write("row_vals:", row_vals)
     st.write("probs:", [float(p) for p in probs])
 
