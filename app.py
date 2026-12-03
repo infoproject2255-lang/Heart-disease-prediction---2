@@ -177,15 +177,18 @@ if submitted:
 
   with st.expander("Debug"):
     st.write("Model type:", str(type(model)))
-    st.write("Domain attributes:", [a.name for a in domain.attributes])
     st.write("row_vals:", row_vals)
-    st.write("Converted table:", patient_table.transform(domain).X.tolist())
-    try:
-      st.write("Coefficients:", getattr(model, "coefficients", None))
-      st.write("Intercept:", getattr(model, "intercept", None))
-    except Exception as exc:
-      st.write("Weight inspection error:", str(exc))
     st.write("probs:", [float(p) for p in probs])
+
+    test_X = np.array(
+        [
+            [0.0] * len(domain.attributes),
+            [70.0, 0.0, 1.0, 4.0, 180.0, 350.0, 0.0, 1.0, 2.0, 95.0, 0.0, 1.0, 3.5, 2.0, 3.0, 7.0],
+        ],
+        dtype=float,
+    )
+    test_tbl = Orange.data.Table.from_numpy(feature_domain, X=test_X)
+    st.write("Test probs (zeros vs high):", model(test_tbl, model.Probs).tolist())
 
   st.divider()
   if str(pred_label) == "1":
