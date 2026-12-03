@@ -176,7 +176,9 @@ if submitted:
   risk_prob = float(probs[1]) * 100 if len(probs) > 1 else 0.0
 
   with st.expander("Debug"):
-    st.write("row_vals:", row_vals)
+    st.write("Model type:", str(type(model)))
+    st.write("Model domain:", str(model.domain))
+    st.write("Converted table:", patient_table.transform(model.domain).X)
     st.write("probs:", [float(p) for p in probs])
 
   st.divider()
