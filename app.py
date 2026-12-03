@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 import pickle
 import numpy as np
@@ -10,15 +11,17 @@ st.write(
     "Enter the patient's clinical report values below to run the trained model."
 )
 
+MODEL_PATH = Path(__file__).resolve().parent / "heart_model.pkcls"
+
 
 @st.cache_resource
-def load_model():
-  model_path = Path(__file__).resolve().parent / "heart_model.pkcls"
-  with open(model_path, "rb") as f:
+def load_model(file_mtime: float, file_size: int):
+  with open(MODEL_PATH, "rb") as f:
     return pickle.load(f)
 
 
-model = load_model()
+stat = MODEL_PATH.stat()
+model = load_model(stat.st_mtime, stat.st_size)
 domain = model.domain
 
 with st.form("patient_form"):
@@ -176,19 +179,15 @@ if submitted:
   risk_prob = float(probs[1]) * 100 if len(probs) > 1 else 0.0
 
   with st.expander("Debug"):
+    st.write("Model file:", str(MODEL_PATH))
+    st.write("Model file size (bytes):", stat.st_size)
+    st.write(
+        "Model file mtime (UTC):",
+        datetime.utcfromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+    )
     st.write("Model type:", str(type(model)))
     st.write("row_vals:", row_vals)
     st.write("probs:", [float(p) for p in probs])
-
-    test_X = np.array(
-        [
-            [0.0] * len(domain.attributes),
-            [70.0, 0.0, 1.0, 4.0, 180.0, 350.0, 0.0, 1.0, 2.0, 95.0, 0.0, 1.0, 3.5, 2.0, 3.0, 7.0],
-        ],
-        dtype=float,
-    )
-    test_tbl = Orange.data.Table.from_numpy(feature_domain, X=test_X)
-    st.write("Test probs (zeros vs high):", model(test_tbl, model.Probs).tolist())
 
   st.divider()
   if str(pred_label) == "1":
