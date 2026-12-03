@@ -172,25 +172,31 @@ if submitted:
   patient_table = Orange.data.Table.from_numpy(feature_domain, X=X_input)
 
   pred_idx = int(model(patient_table)[0])
-  probs = model(patient_table, model.Probs)[0]
-  class_values = list(domain.class_var.values) if domain.class_var else ["0", "1"]
+  probs = [float(p) for p in model(patient_table, model.Probs)[0]]
+  class_values = list(domain.class_var.values) if domain.class_var else [str(i) for i in range(len(probs))]
   pred_label = class_values[pred_idx] if pred_idx < len(class_values) else str(pred_idx)
-  risk_prob = float(probs[1]) * 100 if len(probs) > 1 else 0.0
+
+  # Total disease probability across all non-zero severity classes (1..4)
+  total_disease_prob = (1.0 - probs[0]) * 100.0 if len(probs) > 1 else 0.0
+  class_breakdown = {
+      f"Class {lbl}": f"{p * 100:.1f}%" for lbl, p in zip(class_values, probs)
+  }
 
   with st.expander("Debug"):
     st.write("Model type:", str(type(model)))
     st.write("Class values:", class_values)
+    st.write("Class breakdown:", class_breakdown)
     st.write("row_vals:", row_vals)
-    st.write("probs:", [float(p) for p in probs])
+    st.write("probs:", probs)
 
   st.divider()
   if str(pred_label) != "0":
     st.error(
-        f"**Prediction: Heart Disease Detected (Class {pred_label})** — Estimated Risk Probability: **{risk_prob:.1f}%**"
+        f"**Prediction: Heart Disease Detected (Class {pred_label})** — Total Disease Probability (Classes 1–4): **{total_disease_prob:.1f}%**"
     )
   else:
     st.success(
-        f"**Prediction: No Heart Disease Detected (Class 0)** — Estimated Risk Probability: **{risk_prob:.1f}%**"
+        f"**Prediction: No Heart Disease Detected (Class 0)** — Total Disease Probability (Classes 1–4): **{total_disease_prob:.1f}%**"
     )
   st.caption(
       "Note: For academic/screening demonstration only; not a substitute for clinical medical diagnosis."
