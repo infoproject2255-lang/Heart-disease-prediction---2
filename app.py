@@ -177,8 +177,12 @@ if submitted:
 
   with st.expander("Debug"):
     st.write("Model type:", str(type(model)))
-    st.write("Model domain:", str(model.domain))
-    st.write("Converted table:", patient_table.transform(model.domain).X)
+    st.write("Domain attributes:", [a.name for a in domain.attributes])
+    st.write("row_vals:", row_vals)
+    try:
+      st.write("Converted table:", patient_table.transform(domain).X.tolist())
+    except Exception as exc:
+      st.write("Converted table error:", str(exc))
     st.write("probs:", [float(p) for p in probs])
 
   st.divider()
