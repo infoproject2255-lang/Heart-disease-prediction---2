@@ -179,13 +179,14 @@ if submitted:
 
   with st.expander("Debug"):
     st.write("Model type:", str(type(model)))
+    st.write("Class values:", class_values)
     st.write("row_vals:", row_vals)
     st.write("probs:", [float(p) for p in probs])
 
   st.divider()
-  if str(pred_label) == "1":
+  if str(pred_label) != "0":
     st.error(
-        f"**Prediction: Heart Disease Detected (Class 1)** — Estimated Risk Probability: **{risk_prob:.1f}%**"
+        f"**Prediction: Heart Disease Detected (Class {pred_label})** — Estimated Risk Probability: **{risk_prob:.1f}%**"
     )
   else:
     st.success(
