@@ -1,4 +1,3 @@
-from datetime import datetime
 from pathlib import Path
 import pickle
 import numpy as np
@@ -179,12 +178,6 @@ if submitted:
   risk_prob = float(probs[1]) * 100 if len(probs) > 1 else 0.0
 
   with st.expander("Debug"):
-    st.write("Model file:", str(MODEL_PATH))
-    st.write("Model file size (bytes):", stat.st_size)
-    st.write(
-        "Model file mtime (UTC):",
-        datetime.utcfromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
-    )
     st.write("Model type:", str(type(model)))
     st.write("row_vals:", row_vals)
     st.write("probs:", [float(p) for p in probs])
